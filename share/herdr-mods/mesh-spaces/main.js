@@ -69,7 +69,7 @@ export function tone(t, status) {
 
 const stored = (key) => validEntries(key, shared(key)); // pins, groups
 // What the right-click popup (this mod again, props view "menu") gets from the host: menu.js has no host imports.
-const MENU_KIT = { div, h_flex, v_flex, Input, InputState, shared, setShared, openOverlay, closeOverlay, props };
+const MENU_KIT = { div, h_flex, v_flex, Input, InputState, shared, setShared, openOverlay, closeOverlay, run, props };
 
 export default class Spaces extends View {
   init(_props, cx) {
