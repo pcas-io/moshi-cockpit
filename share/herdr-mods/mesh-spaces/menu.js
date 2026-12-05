@@ -8,6 +8,9 @@ import { GROUPS, PINS, addToGroup, nameRefusal, newGroup, pin, removeFromGroup, 
 
 const on = (a, b) => (a ?? null) === (b ?? null);
 
+// The most the right-click popup is tall (main.js opens it with this height).
+export const MENU_HEIGHT = 320;
+
 // The shared-store writes that turn pins and groups into `next`: only the lists that changed.
 export function writes(pins, groups, next) {
   const out = [];
@@ -108,7 +111,8 @@ export function menuView(panel, t) {
       .on_click((_e, cx) => { act(action, host(panel)); if (action?.ask) cx.notify(); })
       .child(div().flex_1().min_w(0).truncate().child(label));
   };
-  // The column fills the popup and scrolls, so More… and the name field stay reachable with many groups.
-  return v_flex().id("space-menu").size_full().min_h(0).overflow_y_scrollbar().bg(t.popover).p(5).text_size(12.8)
-    .children(items.map(row));
+  // Herdr sizes a popup to its content (the overlay's height is only the most), so the column takes its items'
+  // height, as Herdr's own menu does. Neither size_full() nor a scrolling column: either one reports 0 tall, and the
+  // popup shows as a bare line. Items past the most are cut off (about eight groups of one machine).
+  return v_flex().id("space-menu").w_full().min_h(0).bg(t.popover).p(5).text_size(12.8).children(items.map(row));
 }

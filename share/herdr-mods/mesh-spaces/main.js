@@ -9,7 +9,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle, InputState, Input } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, closeOverlay, props, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
 import { GROUPS, PINS, dropAction, filterRows, prune, sections, validEntries } from "./organize.js";
-import { machinesDialog, menuInit, menuView, writes } from "./menu.js";
+import { MENU_HEIGHT, machinesDialog, menuInit, menuView, writes } from "./menu.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -301,8 +301,8 @@ export default class Spaces extends View {
   }
 
   menu(w, tree) {
-    // A popup is as tall as its items; height is only the most. Ours: pins and groups, More… opens Herdr's.
-    openOverlay({ mod: "mesh-spaces", kind: "popup", width: 220, height: 320,
+    // A popup is as tall as its items; height is only the most. Ours: Rename…, pins and groups, More… opens Herdr's.
+    openOverlay({ mod: "mesh-spaces", kind: "popup", width: 220, height: MENU_HEIGHT,
                   props: { view: "menu", target: { id: w.id }, machine: w.machine ?? null, nested: Boolean(tree) } });
   }
 
