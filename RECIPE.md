@@ -33,8 +33,8 @@ sidebar. The "+" menu is a copy of Herdr's own, with the installed agent CLIs an
   when its version is older than this Mac's), "moshi: Connect", "moshi ✓ <agents>" once connected, or "moshi: ?"
   with the reason in its tooltip. With a connected moshi-cockpit there, New and From moshi create or load the
   agent on that machine.
-- **Spaces list.** A filter field, pinned spaces, groups and a right-click menu (Pin, Move to, New group…,
-  Remove from, More…), in the cockpit layout only.
+- **Spaces list.** A filter field, pinned spaces, groups and a right-click menu (Rename…, Pin, Move to,
+  New group…, Remove from, More…), in the cockpit layout only.
 - **Start dialog.** Opens for an agent: a list of earlier sessions to resume, or a new one.
 - **Takeover question.** In place of the list: "Running on <label>. Take over here?" with Take over and Cancel.
 
@@ -78,8 +78,8 @@ fixed pane), and the layout `cockpit.json`, written by `moshi-cockpit install` f
   moshi…" (only while not connected), "New agent…", "Manage agents…" and "Machine…". Opens `connect` in a new
   tab.
 - `mesh-spaces`: the spaces list, derived from Herdr's own spaces mod (Apache-2.0), plus the filter, pins,
-  groups and its right-click menu. Keeps pins and groups in `shared()`; runs `hc machine ls --json`; opens
-  Herdr's own space menu for "More…".
+  groups and its right-click menu. Keeps pins and groups in `shared()`; runs `hc machine ls --json`; renames a
+  space with Herdr's own name prompt (`space.rename`) and opens Herdr's own space menu for "More…".
 - Herdr functions used: `exec`, `hc`, `home`, `props`, `agents`, `spaces`, `machines`, `panes`, `window`,
   `layout`, `theme`, `keys`, `knownAgents`, `shared`/`setShared`, `watchFolder`, `notify`, `openOverlay`,
   `closeOverlay`, and `run` with `tab.new` (for `run`, `connect`, `harness install`, `machine add`, installs,

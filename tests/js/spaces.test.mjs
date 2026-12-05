@@ -240,7 +240,8 @@ test("a drop writes only the lists that changed", () => {
 function fakeHost() {
   const calls = [];
   return { calls, setShared: (k, v) => calls.push(["setShared", k, v]), close: () => calls.push(["close"]),
-           openOverlay: (o) => calls.push(["openOverlay", o]), ask: () => calls.push(["ask"]) };
+           openOverlay: (o) => calls.push(["openOverlay", o]), run: (...a) => calls.push(["run", ...a]),
+           ask: () => calls.push(["ask"]) };
 }
 const labels = (items) => items.map((i) => i.label);
 const item = (items, key) => items.find((i) => i.key === key);
@@ -250,8 +251,8 @@ test("menu offers pin, groups of this machine and More", () => {
                   { id: "g2", name: "Ops", machine: "devbox", spaces: ["devbox/s3"] },
                   { id: "g9", name: "Far", machine: "build-1", spaces: ["build-1/s2"] }];
   const grouped = menuItems("devbox/s1", "devbox", false, [], groups);
-  assert.deepEqual(labels(grouped), ["Pin", "Move to Ops", "New group…", "Remove from Web", "", "More…"]);
-  assert.deepEqual(grouped.map((i) => i.key), ["pin", "move-g2", "new-group", "remove", "divider", "more"]);
+  assert.deepEqual(labels(grouped), ["Rename…", "Pin", "Move to Ops", "New group…", "Remove from Web", "", "More…"]);
+  assert.deepEqual(grouped.map((i) => i.key), ["rename", "pin", "move-g2", "new-group", "remove", "divider", "more"]);
   // pinning takes it out of its group (the group it leaves empty goes); both lists are written
   assert.deepEqual(item(grouped, "pin").action.writes,
                    [[PINS, [{ id: "devbox/s1", machine: "devbox" }]], [GROUPS, [groups[1], groups[2]]]]);
@@ -262,7 +263,7 @@ test("menu offers pin, groups of this machine and More", () => {
   // pinned: Unpin, and moving into a group unpins it
   const pins = [{ id: "devbox/s4", machine: "devbox" }];
   const pinned = menuItems("devbox/s4", "devbox", false, pins, groups);
-  assert.deepEqual(labels(pinned), ["Unpin", "Move to Web", "Move to Ops", "New group…", "", "More…"]);
+  assert.deepEqual(labels(pinned), ["Rename…", "Unpin", "Move to Web", "Move to Ops", "New group…", "", "More…"]);
   assert.deepEqual(item(pinned, "unpin").action.writes, [[PINS, []]]);
   assert.deepEqual(item(pinned, "move-g1").action.writes,
                    [[PINS, []], [GROUPS, [{ ...groups[0], spaces: ["devbox/s1", "devbox/s4"] }, groups[1], groups[2]]]]);
@@ -271,7 +272,7 @@ test("menu offers pin, groups of this machine and More", () => {
                    [[PINS, []], [GROUPS, [...groups, { id: "g-x", name: "Infra", machine: "devbox", spaces: ["devbox/s4"] }]]]);
   for (const bad of ["", " web ", "x".repeat(41)]) assert.equal(groupAction(pins, groups, "devbox", bad, "devbox/s4", "g-x"), null);
   // this computer sees only its own groups
-  assert.deepEqual(labels(menuItems("s1", null, false, [], groups)), ["Pin", "New group…", "", "More…"]);
+  assert.deepEqual(labels(menuItems("s1", null, false, [], groups)), ["Rename…", "Pin", "New group…", "", "More…"]);
   // every change goes to the shared store, then the menu closes; New group… only asks for the name
   const host = fakeHost();
   act(item(pinned, "move-g1").action, host);
@@ -282,14 +283,25 @@ test("menu offers pin, groups of this machine and More", () => {
   assert.deepEqual(groups[0].spaces, ["devbox/s1"]); // inputs never change
 });
 
-test("menu on a worktree only explains and offers More", () => {
+test("menu on a worktree offers Rename, explains and offers More", () => {
   const groups = [{ id: "g1", name: "Web", machine: null, spaces: ["s1"] }];
   const items = menuItems("s2", null, true, [{ id: "s2", machine: null }], groups);
-  assert.deepEqual(items.map((i) => [i.key, i.label]), [["note", "Worktrees follow their checkout"], ["more", "More…"]]);
-  assert.equal(items[0].action, null);
+  assert.deepEqual(items.map((i) => [i.key, i.label]),
+                   [["rename", "Rename…"], ["note", "Worktrees follow their checkout"], ["more", "More…"]]);
+  assert.equal(items[1].action, null);
   const host = fakeHost();
-  act(items[0].action, host); // the note does nothing
+  act(items[1].action, host); // the note does nothing
   assert.deepEqual(host.calls, []);
+});
+
+test("Rename asks Herdr for the name of exactly this space", () => {
+  for (const [id, machine, nested] of [["s1", null, false], ["devbox/s1", "devbox", false], ["s2", null, true]]) {
+    const rename = item(menuItems(id, machine, nested, [], []), "rename");
+    assert.deepEqual(rename.action, { run: ["space.rename", { id }] }); // no name: Herdr's own prompt asks for it
+    const host = fakeHost();
+    act(rename.action, host);
+    assert.deepEqual(host.calls, [["close"], ["run", "space.rename", { id }]]); // ours closes first, writes nothing
+  }
 });
 
 test("More opens Herdr's own space menu", () => {

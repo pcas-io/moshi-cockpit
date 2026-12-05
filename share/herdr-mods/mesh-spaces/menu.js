@@ -1,7 +1,8 @@
-// The right-click menu of a space row: Pin / Unpin, its machine's groups, New group…, and More… for Herdr's own
-// space menu. No host imports, so node --test loads it: main.js opens the popup (props view "menu") and hands the
+// The right-click menu of a space row: Rename…, Pin / Unpin, its machine's groups, New group…, and More… for Herdr's
+// own space menu. No host imports, so node --test loads it: main.js opens the popup (props view "menu") and hands the
 // host calls and builders in as `panel.kit` (menuInit). An action is data: {writes: [[key, list]]} for the shared
-// store, {ask: true} for the group name field, {open: overlay} for More…, null for the note.
+// store, {ask: true} for the group name field, {run: [command, args]} for a Herdr command, {open: overlay} for More…,
+// null for the note.
 
 import { GROUPS, PINS, addToGroup, nameRefusal, newGroup, pin, removeFromGroup, unpin, validEntries } from "./organize.js";
 
@@ -27,10 +28,12 @@ const herdrMenu = (id) => ({ mod: "menu", kind: "popup", width: 200, height: 260
 // which goes where its checkout goes, so it gets no pin or group items.
 export function menuItems(id, machine, nested, pins, groups) {
   const more = { key: "more", label: "More…", action: { open: herdrMenu(id) } };
-  if (nested) return [{ key: "note", label: "Worktrees follow their checkout", action: null }, more];
+  // Without a name Herdr asks the person for one, as its own space menu does.
+  const rename = { key: "rename", label: "Rename…", action: { run: ["space.rename", { id }] } };
+  if (nested) return [rename, { key: "note", label: "Worktrees follow their checkout", action: null }, more];
   const mine = groups.filter((g) => on(g.machine, machine));
   const home = mine.find((g) => g.spaces.includes(id));
-  const items = [pins.some((p) => p.id === id)
+  const items = [rename, pins.some((p) => p.id === id)
     ? { key: "unpin", label: "Unpin", action: writes(pins, groups, { pins: unpin(pins, id), groups }) }
     : { key: "pin", label: "Pin", action: writes(pins, groups, pin(pins, groups, id, machine)) }];
   for (const g of mine) {
@@ -48,19 +51,21 @@ export function groupAction(pins, groups, machine, name, id, newId) {
   return grown === groups ? null : writes(pins, groups, addToGroup(pins, grown, newId, id));
 }
 
-// Does an item's action through `host` {setShared, close, openOverlay, ask}: store writes, then the menu closes.
+// Does an item's action through `host` {setShared, close, openOverlay, run, ask}: store writes, then the menu closes,
+// then a command or an overlay (so Herdr's name prompt is not closed with our menu).
 export function act(action, host) {
   if (!action) return;
   if (action.ask) return host.ask();
   for (const [key, value] of action.writes ?? []) host.setShared(key, value);
   host.close();
+  if (action.run) host.run(...action.run);
   if (action.open) host.openOverlay(action.open);
 }
 
 const stored = (kit, key) => validEntries(key, kit.shared(key));
 
 // The popup's state, from init. `kit`: {div, h_flex, v_flex, Input, InputState, shared, setShared, openOverlay,
-// closeOverlay, props}.
+// closeOverlay, run, props}.
 export function menuInit(panel, kit) {
   const p = kit.props() ?? {};
   Object.assign(panel, { view: "menu", kit, target: p.target?.id, machine: p.machine ?? null, nested: Boolean(p.nested), asking: false,
@@ -82,6 +87,7 @@ function host(panel) {
     setShared: kit.setShared,
     close: () => kit.closeOverlay(kit.props().overlay),
     openOverlay: kit.openOverlay,
+    run: kit.run,
     ask: () => { panel.asking = true; panel.groupName.focus(); },
   };
 }
